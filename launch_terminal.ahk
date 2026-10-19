@@ -3,15 +3,15 @@
 
 /*
     - Ctrl+Alt+T: Windows Terminal default profile (pwsh 7 if that is WT default)
-    - Ctrl+Alt+P: MSYS2 (WT profile from config.ini)
+    - Ctrl+Alt+P: AI Desktop Tool (Antigravity / Codex Desktop / Claude Code Desktop)
     - Ctrl+Alt+U: WSL (WT profile from config.ini)
-    - Ctrl+Alt+Y: VS Code
+    - Ctrl+Alt+Y: VSCodium
     - Ctrl+Alt+G: SourceGit
     - Opens at the File Explorer path when Explorer is focused.
 
     Profiles (config.ini [LaunchTerminal]):
       WslProfileName   e.g. archlinux
-      MsysProfileName  e.g. UCRT64 / MSYS2
+      AiDesktopCmd     e.g. C:\...\Antigravity.exe
 */
 
 ; Run Windows Terminal with Ctrl+Alt+T (default profile; opens at Explorer path if focused)
@@ -26,17 +26,17 @@
     Run "wt.exe"
 }
 
-; Run MSYS2 profile with Ctrl+Alt+P
+; Run AI Desktop Tool with Ctrl+Alt+P (Antigravity / Codex Desktop / Claude Code Desktop)
 ^!p:: {
-    msysProfile := IniRead(".\config.ini", "LaunchTerminal", "MsysProfileName", "UCRT64 / MSYS2")
+    aiCmd := IniRead(".\config.ini", "LaunchTerminal", "AiDesktopCmd", "Antigravity")
     if WinActive("ahk_class CabinetWClass") || WinActive("ahk_class ExploreWClass") {
         currentPath := GetFileExplorerPath()
         if (currentPath != "") {
-            Run 'wt.exe -p "' msysProfile '" -d "' currentPath '"'
+            Run '"' aiCmd '" "' currentPath '"'
             return
         }
     }
-    Run 'wt.exe -p "' msysProfile '"'
+    Run '"' aiCmd '"'
 }
 
 GetFileExplorerPath() {
