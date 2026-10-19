@@ -1,8 +1,16 @@
 #Requires AutoHotkey v2.0 
 #SingleInstance Force
 
+IsRdpClientActive() {
+    return WinActive("ahk_exe msrdc.exe") || WinActive("ahk_exe mstsc.exe")
+}
+
 StartX := 0
 StartY := 0
+
+; When an RDP client is focused, don't intercept the right button at all so the
+; raw events reach the remote session and its own gesture script handles them.
+#HotIf !IsRdpClientActive()
 
 ; Right mouse button down - record position
 RButton::
@@ -30,3 +38,5 @@ RButton Up::
         Click("Right")
     }
 }
+
+#HotIf

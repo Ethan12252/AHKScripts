@@ -73,6 +73,8 @@ Right-click mouse gestures:
 - Drag left → Alt+Right (forward in browser)
 - Small movement → Normal right-click
 
+When an RDP client (`msrdc.exe` for Windows App, or `mstsc.exe` for classic Remote Desktop) is focused, the gesture hotkeys are disabled so raw right-button events pass through to the remote session, where that machine's own gesture script handles them.
+
 ### **video_fastfoward.ahk**
 Media player speed control (PotPlayer, MPC-BE(default); MPC-HC optional):
 - Right arrow (long press): Speed up (Bilibili-style)
