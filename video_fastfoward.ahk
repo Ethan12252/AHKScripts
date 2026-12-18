@@ -10,9 +10,14 @@ global ResetSpeed := ""
 
 EnsureSpeeds() {
     global FastSpeed, ResetSpeed
-    if (FastSpeed == "" or ResetSpeed == "") {
-        FastSpeed := IniRead(".\config.ini", "PotPlayerFastFoward", "FastSpeed", "2.5")
-        ResetSpeed := IniRead(".\config.ini", "PotPlayerFastFoward", "ResetSpeed", "1.0")
+    configPath := A_ScriptDir "\config.ini"
+    if (FastSpeed == "" || !IsNumber(FastSpeed)) {
+        raw := Trim(IniRead(configPath, "PotPlayerFastFoward", "FastSpeed", "2.5"))
+        FastSpeed := IsNumber(raw) ? raw : "2.5"
+    }
+    if (ResetSpeed == "" || !IsNumber(ResetSpeed)) {
+        raw := Trim(IniRead(configPath, "PotPlayerFastFoward", "ResetSpeed", "1.0"))
+        ResetSpeed := IsNumber(raw) ? raw : "1.0"
     }
 }
 
@@ -101,9 +106,9 @@ MpvSetSpeed(speed) {
 
 ; Relative speed for PotPlayer / MPC via c (+0.1) / x (-0.1)
 SetSpeedRelative(targetSpeed) {
-    targetSpeed := Number(targetSpeed)
     if !IsNumber(targetSpeed)
         return
+    targetSpeed := Number(targetSpeed)
 
     if (targetSpeed != 1.0) {
         speedDiff := targetSpeed - 1.0
@@ -127,8 +132,15 @@ SetSpeedRelative(targetSpeed) {
     Sleep(500)
     Send("{Enter}")
 
-    Run("explorer.exe C:\Users\ethbr\Pictures")
-    Run("C:\Users\ethbr\AppData\Local\Programs\LocalSend\localsend_app.exe")
+    picturesDir := EnvGet("USERPROFILE") "\Pictures"
+    if DirExist(picturesDir) {
+        try Run('explorer.exe "' picturesDir '"')
+    }
+
+    localSendExe := EnvGet("LOCALAPPDATA") "\Programs\LocalSend\localsend_app.exe"
+    if FileExist(localSendExe) {
+        try Run('"' localSendExe '"')
+    }
 }
 
 !i::{

@@ -20,6 +20,7 @@ $ShortcutPath = Join-Path $DestinationFolder "$ItemName.lnk"
 $WScriptShell = New-Object -ComObject WScript.Shell
 $Shortcut = $WScriptShell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = $AbsolutePath
+$Shortcut.WorkingDirectory = Split-Path -Parent $AbsolutePath
 $Shortcut.Save()
 
 Write-Host "Shortcut created: $ShortcutPath"

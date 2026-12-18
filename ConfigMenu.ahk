@@ -8,14 +8,24 @@ A_TrayMenu.Add("~Configs~", ShowSettings)
 
 ShowSettings(*) {
     global FastSpeed, ResetSpeed
+    static SettingsGui := 0
+
+    if IsObject(SettingsGui) {
+        try SettingsGui.Destroy()
+        SettingsGui := 0
+    }
+
+    configPath := A_ScriptDir "\config.ini"
 
     ; Prefer live globals; fall back to config.ini
     if (FastSpeed = "")
-        FastSpeed := IniRead(".\config.ini", "PotPlayerFastFoward", "FastSpeed", "2.5")
+        FastSpeed := IniRead(configPath, "PotPlayerFastFoward", "FastSpeed", "2.5")
     if (ResetSpeed = "")
-        ResetSpeed := IniRead(".\config.ini", "PotPlayerFastFoward", "ResetSpeed", "1.0")
+        ResetSpeed := IniRead(configPath, "PotPlayerFastFoward", "ResetSpeed", "1.0")
 
     SettingsGui := Gui("+AlwaysOnTop", "Configs")
+    SettingsGui.OnEvent("Close", (*) => CloseSettings())
+    SettingsGui.OnEvent("Escape", (*) => CloseSettings())
     SettingsGui.MarginX := 15
     SettingsGui.MarginY := 15
 
@@ -29,9 +39,9 @@ ShowSettings(*) {
     info := "
     (
 Ctrl+Alt+T  Windows Terminal (default profile, e.g. pwsh 7)
-Ctrl+Alt+P  MSYS2 UCRT64 (WT profile)
+Ctrl+Alt+P  AI Desktop Tool (config.ini)
 Ctrl+Alt+U  WSL (profile from config.ini)
-Ctrl+Alt+Y  VS Code
+Ctrl+Alt+Y  VSCodium
 Ctrl+Alt+G  SourceGit
 Ctrl+Alt+F  SC/TC Chinese toggle (selection)
 
@@ -41,12 +51,27 @@ Player Right hold  Speed-up (PotPlayer / MPC-BE)
     SettingsGui.Add("Edit", "xm y+6 w320 r11 ReadOnly -WantReturn", info)
 
     SettingsGui.Add("Button", "xm y+15 w80 Default", "OK").OnEvent("Click", SaveSettings_cb)
-    SettingsGui.Add("Button", "x+10 w80", "Cancel").OnEvent("Click", (*) => SettingsGui.Destroy())
+    SettingsGui.Add("Button", "x+10 w80", "Cancel").OnEvent("Click", (*) => CloseSettings())
     SettingsGui.Add("Button", "x+10 w80", "Help").OnEvent("Click", OpenReadme)
 
+    CloseSettings() {
+        if IsObject(SettingsGui) {
+            try SettingsGui.Destroy()
+            SettingsGui := 0
+        }
+    }
+
     SaveSettings_cb(*) {
-        newFastSpeed := Float(FastEdit.Text)
-        newResetSpeed := Float(ResetEdit.Text)
+        fastText := Trim(FastEdit.Text)
+        resetText := Trim(ResetEdit.Text)
+
+        if (!IsNumber(fastText) || !IsNumber(resetText)) {
+            MsgBox("FastForward: 1.0-5.0`nReset: 0.5-2.0", "Value Error")
+            return
+        }
+
+        newFastSpeed := Float(fastText)
+        newResetSpeed := Float(resetText)
 
         if (newFastSpeed >= 1.0 && newFastSpeed <= 5.0 &&
             newResetSpeed >= 0.5 && newResetSpeed <= 2.0) {
@@ -54,7 +79,7 @@ Player Right hold  Speed-up (PotPlayer / MPC-BE)
             ResetSpeed := newResetSpeed
             ToolTip("Temp FastForward: " . FastSpeed . "x, Reset: " . ResetSpeed . "x")
             SetTimer(() => ToolTip(), -2000)
-            SettingsGui.Destroy()
+            CloseSettings()
         } else {
             MsgBox("FastForward: 1.0-5.0`nReset: 0.5-2.0", "Value Error")
         }

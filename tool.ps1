@@ -1,4 +1,4 @@
-#Requires -Version 5.0
+﻿#Requires -Version 5.0
 
 param(
     [string]$Command = "",
@@ -66,7 +66,7 @@ device="your_device_name"
 
 [LaunchTerminal]
 WslProfileName="Ubuntu 20.04 (WSL)"
-MsysProfileName="UCRT64 / MSYS2"
+AiDesktopCmd="Antigravity"
 
 [PotPlayerFastFoward]
 ; Used by video_fastfoward.ahk (PotPlayer / MPC-BE).

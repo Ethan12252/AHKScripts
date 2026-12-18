@@ -1,4 +1,4 @@
-#Requires AutoHotkey v2.0-a
+#Requires AutoHotkey v2.0
 #SingleInstance Force
 
 ; Hotstring expansions live in config.ini so a compiled exe works across
@@ -33,7 +33,7 @@ RegisterHotstringsFromIni(configPath, section) {
         if (trigger == "" || expansion == "")
             continue
         try {
-            Hotstring("::" trigger, expansion)
+            Hotstring(":T:" trigger, expansion)
         }
     }
 }

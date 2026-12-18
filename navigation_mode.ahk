@@ -69,11 +69,11 @@ ShowCommandTooltip(command, delay := 0) {
 }
 
 ResolveIconPath(path) {
-    normalized := StrReplace(path, "/", "\\")
+    normalized := StrReplace(path, "/", "\")
     normalized := RegExReplace(normalized, "^\.\\")
     candidates := [
-        A_ScriptDir "\\" normalized,
-        A_WorkingDir "\\" normalized,
+        A_ScriptDir "\" normalized,
+        A_WorkingDir "\" normalized,
         normalized
     ]
 
@@ -230,8 +230,7 @@ RepeatKey(key) {
     
     ; Show execution tooltip for multiple repeats
     if (repeatCount > 1) {
-        ShowCommandTooltip("Executing " repeatCount)
-        ShowModeTooltip()
+        ShowCommandTooltip("Executing " repeatCount, CONFIG.TOOLTIP_DELAY)
     }
     
     ; Build and send key sequence
@@ -512,39 +511,35 @@ SetCapsLockOff()
 SetRepeatCount(ThisHotkey) {
     num := SubStr(ThisHotkey, 2)  ; Extract number from hotkey
     global normalMode, repeatBuffer, repeatTimer
-    
+
     if (normalMode) {
-        ; Normal mode - send number with modifiers
-        modifiers := ""
-        modifiers .= GetKeyState("Shift", "P") ? "+" : ""
-        modifiers .= GetKeyState("Ctrl", "P") ? "^" : ""
-        modifiers .= GetKeyState("Alt", "P") ? "!" : ""
-        modifiers .= GetKeyState("LWin", "P") ? "#" : ""
-        Send modifiers . num
-    } else {
-        ; Navigation mode - build repeat count
-        ; Skip leading zeros unless it's the only digit
-        if (num == "0" && repeatBuffer == "") {
-            return
-        }
-        
-        ; Add digit to buffer with length limit
-        repeatBuffer .= num
-        if (StrLen(repeatBuffer) > CONFIG.MAX_BUFFER_LENGTH) {
-            repeatBuffer := SubStr(repeatBuffer, 1, CONFIG.MAX_BUFFER_LENGTH)
-        }
-        
-        ShowModeTooltip()
-        
-        ; Set timeout timer
-        ClearRepeatTimer()
-        repeatTimer := () => ResetRepeatBuffer()
-        SetTimer repeatTimer, -CONFIG.REPEAT_TIMEOUT
+        return
     }
+
+    ; Navigation mode - build repeat count
+    ; Skip leading zeros unless it's the only digit
+    if (num == "0" && repeatBuffer == "") {
+        return
+    }
+
+    ; Add digit to buffer with length limit
+    repeatBuffer .= num
+    if (StrLen(repeatBuffer) > CONFIG.MAX_BUFFER_LENGTH) {
+        repeatBuffer := SubStr(repeatBuffer, 1, CONFIG.MAX_BUFFER_LENGTH)
+    }
+
+    ShowModeTooltip()
+
+    ; Set timeout timer
+    ClearRepeatTimer()
+    repeatTimer := () => ResetRepeatBuffer()
+    SetTimer repeatTimer, -CONFIG.REPEAT_TIMEOUT
 }
 
-; Initialize number key hotkeys
+; Initialize number key hotkeys (active only in navigation mode)
+HotIf (*) => !normalMode
 Loop 10 {
     num := A_Index - 1  ; 0-9
     Hotkey "*" num, SetRepeatCount
 }
+HotIf

@@ -1,4 +1,4 @@
-#Requires AutoHotkey v2.0-a
+#Requires AutoHotkey v2.0
 #SingleInstance Force
 
 /*
@@ -19,59 +19,86 @@
     if WinActive("ahk_class CabinetWClass") || WinActive("ahk_class ExploreWClass") {
         currentPath := GetFileExplorerPath()
         if (currentPath != "") {
-            Run 'wt.exe -d "' currentPath '"'
+            SafeRun('wt.exe -d "' EscapeArgPath(currentPath) '"')
             return
         }
     }
-    Run "wt.exe"
+    SafeRun("wt.exe")
 }
 
 ; Run AI Desktop Tool with Ctrl+Alt+P (Antigravity / Codex Desktop / Claude Code Desktop)
 ^!p:: {
-    aiCmd := IniRead(".\config.ini", "LaunchTerminal", "AiDesktopCmd", "Antigravity")
+    aiCmd := IniRead(A_ScriptDir "\config.ini", "LaunchTerminal", "AiDesktopCmd", "Antigravity")
     if WinActive("ahk_class CabinetWClass") || WinActive("ahk_class ExploreWClass") {
         currentPath := GetFileExplorerPath()
         if (currentPath != "") {
-            Run '"' aiCmd '" "' currentPath '"'
+            SafeRun('"' aiCmd '" "' EscapeArgPath(currentPath) '"')
             return
         }
     }
-    Run '"' aiCmd '"'
+    SafeRun('"' aiCmd '"')
 }
 
 GetFileExplorerPath() {
-    hwnd := WinGetID("A")
-    for window in ComObject("Shell.Application").Windows {
-        if (window.hwnd == hwnd) {
-            return window.Document.Folder.Self.Path
+    try {
+        hwnd := WinGetID("A")
+    } catch {
+        return ""
+    }
+
+    activeTab := 0
+    try activeTab := ControlGetHwnd("ShellTabWindowClass1", hwnd)
+
+    static IID_IShellBrowser := "{000214E2-0000-0000-C000-000000000046}"
+
+    try {
+        for window in ComObject("Shell.Application").Windows {
+            try {
+                if (window.hwnd != hwnd)
+                    continue
+                if (activeTab) {
+                    shellBrowser := ComObjQuery(window, IID_IShellBrowser, IID_IShellBrowser)
+                    ComCall(3, shellBrowser, "Ptr*", &thisTab := 0)
+                    if (thisTab != activeTab)
+                        continue
+                }
+                path := window.Document.Folder.Self.Path
+                if (path != "" && DirExist(path))
+                    return path
+            }
         }
     }
     return ""
 }
 
+EscapeArgPath(path) {
+    ; Double trailing backslashes (e.g. "D:\" -> "D:\\") so Windows argv parsing doesn't escape the closing quote.
+    return RegExReplace(path, "(\\*)$", "$1$1")
+}
+
+SafeRun(cmd, opts := "") {
+    try {
+        if (opts != "")
+            Run(cmd, , opts)
+        else
+            Run(cmd)
+    } catch as err {
+        ToolTip("Launch failed: " err.Message)
+        SetTimer(() => ToolTip(), -2500)
+    }
+}
+
 ; Launch WSL (profile name from config.ini)
 ^!u:: {
-    wslConfigName := IniRead(".\config.ini", "LaunchTerminal", "WslProfileName", "archlinux")
+    wslConfigName := IniRead(A_ScriptDir "\config.ini", "LaunchTerminal", "WslProfileName", "archlinux")
     if WinActive("ahk_class CabinetWClass") || WinActive("ahk_class ExploreWClass") {
         currentPath := GetFileExplorerPath()
         if (currentPath != "") {
-            wslPath := ConvertToWSLPath(currentPath)
-            Run 'wt.exe -p "' wslConfigName '" -d "' wslPath '"'
+            SafeRun('wt.exe -p "' wslConfigName '" -d "' EscapeArgPath(currentPath) '"')
             return
         }
     }
-    Run 'wt.exe -p "' wslConfigName '"'
-}
-
-; Convert Windows path to a WSL/Linux path under /mnt/<drive>
-ConvertToWSLPath(windowsPath) {
-    if (RegExMatch(windowsPath, "^([A-Za-z]):", &match)) {
-        drive := StrLower(match[1])
-        wslPath := "/mnt/" drive SubStr(windowsPath, 3)
-        wslPath := StrReplace(wslPath, "\", "/")
-        return wslPath
-    }
-    return windowsPath
+    SafeRun('wt.exe -p "' wslConfigName '"')
 }
 
 ; Run VSCodium with Ctrl+Alt+Y (opens at Explorer path if focused)
@@ -79,11 +106,11 @@ ConvertToWSLPath(windowsPath) {
     if WinActive("ahk_class CabinetWClass") || WinActive("ahk_class ExploreWClass") {
         currentPath := GetFileExplorerPath()
         if (currentPath != "") {
-            Run 'cmd /c start /B codium "' . currentPath . '"', , "Hide"
+            SafeRun('cmd /c start /B codium "' EscapeArgPath(currentPath) '"', "Hide")
             return
         }
     }
-    Run "cmd /c codium"
+    SafeRun("cmd /c start /B codium", "Hide")
 }
 
 ; Run SourceGit with Ctrl+Alt+G (opens at Explorer path if focused)
@@ -91,9 +118,9 @@ ConvertToWSLPath(windowsPath) {
     if WinActive("ahk_class CabinetWClass") || WinActive("ahk_class ExploreWClass") {
         currentPath := GetFileExplorerPath()
         if (currentPath != "") {
-            Run 'cmd /c start /B sourcegit "' . currentPath . '"', , "Hide"
+            SafeRun('cmd /c start /B sourcegit "' EscapeArgPath(currentPath) '"', "Hide")
             return
         }
     }
-    Run "sourcegit"
+    SafeRun("sourcegit")
 }

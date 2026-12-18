@@ -21,19 +21,12 @@ remap the physical CapsLock key to **F13** and use F13 as the navigation-mode
 trigger. Local keyboards can continue using CapsLock.
 
 **Movement Layout:**
-```
-                    ↑  
-     ←(word) ┌───┐┌───┐┌───┐ →(word)
-             │ u ││ i ││ o │
-             └───┘└───┘└───┘
-   Home ┌───┐┌───┐┌───┐┌───┐┌───┐ End
-        │ h ││ j ││ k ││ l ││ ; │
-        └───┘└───┘└───┘└───┘└───┘
-               ←    ↓    →
-```
-- **h** = Line start
-- **;** = Line end
-- **y** / **n**: Page up/Page down
+
+| | `u`<br>← word | `i`<br>↑ | `o`<br>word → | |
+| :---: | :---: | :---: | :---: | :---: |
+| `h`<br>Home | `j`<br>← | `k`<br>↓ | `l`<br>→ | `;`<br>End |
+
+- **y** / **n**: Page up / Page down
 
 **Editing Commands:**
 
