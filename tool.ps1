@@ -76,12 +76,26 @@ ResetSpeed=1.0
     Set-Content $OutPath $config -Encoding UTF8
 }
 
+function Find-Ahk2Exe {
+    $candidates = @(
+        "$env:USERPROFILE\scoop\apps\autohotkey\current\Compiler\Ahk2Exe.exe",
+        "$env:LOCALAPPDATA\Programs\AutoHotkey\Compiler\Ahk2Exe.exe",
+        "$env:ProgramFiles\AutoHotkey\Compiler\Ahk2Exe.exe"
+    )
+    foreach ($p in $candidates) {
+        if ($p -and (Test-Path $p)) { return $p }
+    }
+    $cmd = Get-Command Ahk2Exe.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
 function Build-Release {
     param([string]$Version = "")
 
-    $ahk2exe = "$env:LOCALAPPDATA\Programs\AutoHotkey\Compiler\Ahk2Exe.exe"
-    if (-not (Test-Path $ahk2exe)) {
-        Write-Host "Error: Ahk2Exe.exe not found at $ahk2exe" -ForegroundColor Red
+    $ahk2exe = Find-Ahk2Exe
+    if (-not $ahk2exe) {
+        Write-Host "Error: Ahk2Exe.exe not found (checked Scoop, LocalAppData, ProgramFiles, PATH)." -ForegroundColor Red
         exit 1
     }
 
@@ -116,8 +130,15 @@ function Build-Release {
     New-Item $resDir -ItemType Directory -Force | Out-Null
 
     # 1. Compile main.ahk → main.exe (uses default AHK icon)
+    $ahkRoot = Split-Path -Parent (Split-Path -Parent $ahk2exe)
+    $baseExe = Join-Path $ahkRoot "v2\AutoHotkey64.exe"
+    $compileArgs = @("/in", ".\main.ahk", "/out", $exePath)
+    if (Test-Path $baseExe) {
+        $compileArgs += @("/base", $baseExe)
+    }
+
     Write-Host "Compiling main.ahk -> main.exe..."
-    $proc = Start-Process -FilePath $ahk2exe -ArgumentList "/in", ".\main.ahk", "/out", $exePath -Wait -PassThru -NoNewWindow -RedirectStandardOutput "$env:TEMP\ahk2exe_out.txt" -RedirectStandardError "$env:TEMP\ahk2exe_err.txt"
+    $proc = Start-Process -FilePath $ahk2exe -ArgumentList $compileArgs -Wait -PassThru -NoNewWindow -RedirectStandardOutput "$env:TEMP\ahk2exe_out.txt" -RedirectStandardError "$env:TEMP\ahk2exe_err.txt"
     $compilerOutput = Get-Content "$env:TEMP\ahk2exe_out.txt" -ErrorAction SilentlyContinue
     if ($compilerOutput) { Write-Host "  $compilerOutput" }
     if ($proc.ExitCode -ne 0 -or -not (Test-Path $exePath)) {
@@ -152,11 +173,11 @@ function Build-Release {
 }
 
 function Launch-Compiler {
-    $ahk2exe = "$env:LOCALAPPDATA\Programs\AutoHotkey\Compiler\Ahk2Exe.exe"
-    if (Test-Path $ahk2exe) {
+    $ahk2exe = Find-Ahk2Exe
+    if ($ahk2exe) {
         & $ahk2exe
     } else {
-        Write-Host "Error: Ahk2Exe.exe not found at $ahk2exe"
+        Write-Host "Error: Ahk2Exe.exe not found."
     }
 }
 
